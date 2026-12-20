@@ -1,0 +1,23 @@
+From: documents@dsa-partner.example
+To: loan.ops@bank.example
+Subject: Documents
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 7bit
+MIME-Version: 1.0
+
+Employee Name: Nidhi Chand
+Employee ID: EQ51216
+Designation: Interpreter
+Department: Operations
+Date of Joining: 04-Aug-2011
+PAN: TUIPR7749V
+Pay Period: July 2018
+Component | Earnings | Component | Deductions
+Basic | 73,415.53 | Provident Fund | 8,809.86
+HRA | 29,366.21 | Professional Tax | 200.00
+Special Allowance | 25,296.18 | Income Tax (TDS) | 7,494.10
+Conveyance Allowance | 1,600.00 | ESI | 550.62
+Medical Allowance | 1,250.00 |  | 
+Gross Salary: 1,30,927.92
+Net Salary Payable: 1,13,873.34
+Employer PF contribution: 8,809.86

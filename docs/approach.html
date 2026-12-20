@@ -1,0 +1,89 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Approach</title><style>
+    @page { size: A4; margin: 11mm 12mm 10mm 12mm; }
+    body { font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; font-size: 8.9pt; line-height: 1.3; color: #1f2328; margin: 0; }
+    header { border-bottom: 2px solid #4a78b5; padding-bottom: 4px; margin-bottom: 6px; }
+    h1 { font-size: 15.5pt; margin: 0 0 2px; }
+    .meta { font-size: 8pt; color: #57606a; }
+    h2 { font-size: 10.4pt; margin: 8px 0 3px; color: #24476f; }
+    p { margin: 0 0 4px; }
+    ul { margin: 0 0 4px; padding-left: 15px; }
+    li { margin: 0 0 2.5px; }
+    code { font-size: 8pt; background: #f2f4f7; padding: 0 3px; border-radius: 3px; }
+    table.t { border-collapse: collapse; width: 100%; font-size: 8.1pt; margin: 2px 0 3px; }
+    table.t th { background: #eef4fb; text-align: left; padding: 2.5px 4px; border-bottom: 1px solid #b8c7da; }
+    table.t td { padding: 2px 4px; border-bottom: 1px solid #e3e6ea; vertical-align: top; }
+    td.n, th.n { text-align: right; white-space: nowrap; }
+    .cap { font-size: 7.6pt; color: #57606a; margin: 1px 0 4px; }
+    </style></head><body>
+<header><h1>Classifying 5 million bank documents for under ₹1,00,000</h1>
+<div class="meta">Approach · prototype <code>privy-doc-classifier</code> · end-to-end flowchart in <code>docs/flowchart.pdf</code> · every number below is measured by the prototype</div></header>
+
+<h2>1. The idea</h2>
+<p>Most documents in a bank archive are easy and a few are hard, but every one costs money to read. So each document starts with the
+cheapest method and moves to a dearer one <b>only when the cheaper answer cannot be trusted</b>. "Trusted" is measured, not assumed:
+each stage may accept only the kinds of answer it has been shown to get right on a <b>labelled pilot</b>, and the bar drops as the next
+step gets dearer (97% local, 95% snippet LLM, 85% deep look). What no machine settles goes to a person, in queues that are counted and reported.
+Critical types (our assumption): <b>Legal Contract, Property &amp; Collateral, Company Constitution &amp; BR</b> (enforceability of the loan and
+its security), <b>Proof of Identity</b> (KYC is regulatory) and <b>ITR</b> (income-based decisions).</p>
+
+<h2>2. The pipeline</h2>
+<table class="t"><tr><th>Stage</th><th>What it does</th><th class="n">Cost / doc</th><th class="n">Settled here</th><th class="n">Right when accepted</th></tr><tr><td><b>0 · Manifest</b></td><td>Group objects by checksum (free inventory); read only the oldest copy, copies inherit its label</td><td class='n'>free</td><td class='n'>7.4%</td><td class='n'>—</td></tr><tr><td><b>1 · Read once</b></td><td>One storage read; built-in text, else CPU OCR of page 1 (cover skip, rotation search)</td><td class='n'>≈ ₹0.0005</td><td class='n'>—</td><td class='n'>—</td></tr><tr><td><b>2 · Local</b></td><td>21 Indian-convention rules + logistic regression; per-type accept thresholds</td><td class='n'>&lt; ₹0.0001</td><td class='n'>71.8%</td><td class='n'>98.7%</td></tr><tr><td><b>3 · Snippet LLM</b></td><td>Claude Haiku on the first 1,200 characters, 12 documents per call</td><td class='n'>≈ ₹0.014</td><td class='n'>11.7%</td><td class='n'>96.7%</td></tr><tr><td><b>4 · Deep look</b></td><td>Page image (scans) or 4,000 characters (text files), 4 per call</td><td class='n'>≈ ₹0.033</td><td class='n'>3.5%</td><td class='n'>92.6%</td></tr><tr><td><b>5 · Person</b></td><td>Unreadable (rescan), password-protected, or still unsure</td><td class='n'>reviewer</td><td class='n'>5.7%</td><td class='n'>—</td></tr></table>
+<div class="cap">Shares and precision on the proxy test set (section 6). Costs at the brief's rate card (GET ₹0.033/1,000; CPU ₹32/box-hour; LLM ₹22 / ₹88 per M tokens).</div>
+
+<h2>3. Local intelligence (CPU only)</h2>
+<ul>
+<li><b>Free inventory first.</b> Identical checksums mean identical bytes: duplicates (7.4% of the test bucket) cost nothing. File name, folder and size become hints for the model.</li>
+<li><b>Read once, cheaply.</b> Built-in text where it exists (PDF pages 1–2, Word, Excel, PowerPoint, e-mail + two attachments, forwarded mails opened). Tesseract OCR only for scans: page 1 at 150 dpi, a cover / e-stamp page skipped, rotations tried when confidence is low, scans pasted into Office files read. Password-protected files go straight to their own queue.</li>
+<li><b>21 rules from Indian document conventions:</b> an Aadhaar number must pass its Verhoeff checksum (a random 12-digit number fails 9 times in 10); PAN, GSTIN, CIN and IFSC formats; ITR-V and section 143(1) wording; debit / credit / balance columns. A rule is trusted only at ≥ 98% precision on ≥ 5 pilot hits (20 of 21 qualified).</li>
+<li><b>One logistic regression</b> on word n-grams, character 3–5-grams (they survive OCR errors) and the metadata tokens. It trains in seconds and costs ≈ 2 ms per document.</li>
+<li><b>No GPU.</b> CPU work for 5M is ≈ 98 box-hours (₹3,149). The scans that need vision are a few percent and go to the LLM. A fine-tuned GPU image model is the next lever if that share grows; the production pilot would supply its training labels.</li>
+<li><b>Privacy:</b> Aadhaar, PAN and account numbers are masked before any text leaves for the LLM.</li>
+</ul>
+
+<h2>4. Accept versus spend more, and why each threshold is where it is</h2>
+<ul>
+<li><b>Stage 2 accepts</b> if p(type) ≥ τ<sub>type</sub>, or a trusted rule fires and the model agrees. τ<sub>type</sub> is the lowest probability at which pilot answers were ≥ 97% right (0.23 for GST documents … 0.89 for legal contracts; Class 12 marksheets never on probability alone). <i>Why 97%:</i> a local answer is never re-checked, while escalating costs only ₹0.014. A <b>critical guard</b> escalates a non-critical guess with ≥ κ = 0.25 of its probability on critical types (the loosest κ that lets ≤ 1% of critical documents through wrongly), and “out of scope” is never accepted locally.</li>
+<li><b>Stage 3 accepts</b> an answer group (confidence × agrees with stage 2) that was ≥ 95% right on the pilot: in practice “high”. <i>Why:</i> the next step costs 2.3× more.</li>
+<li><b>Stage 4 accepts</b> a group (confidence × image or text × agrees with stage 3) ≥ 85% right: in practice “high”. <i>Why:</i> only a person is left, and 85% is the macro-F1 bar: accept less and types fall below it; demand more and people re-check answers that were already right.</li>
+<li>Precision is smoothed as correct ÷ (n + 1), and a group needs ≥ 20 pilot examples to decide alone, so a small lucky group cannot clear a bar.</li>
+</ul>
+
+<h2>5. Staying inside the budget during the run</h2>
+<p>After every batch a controller compares the spend rate with what is affordable for the documents left (keeping a 10% reserve). Over pace,
+one knob added to every τ goes down so more is accepted locally; if that is not enough the deep look is switched off, and at the reserve the LLM
+stops; under pace the knob goes up and buys accuracy. The critical guard is never relaxed. A 3% sample of local accepts is re-asked to the LLM;
+a type whose disagreement rate is improbably high against its pilot baseline (binomial p &lt; 1%) has its local answers escalated for the rest of
+the run. <b>Tested:</b> with the budget cut to 57% of what the run needed, the uncontrolled run spent
+176% of budget; the controlled run spent 96% with macro-F1
+0.945 → 0.918 and human review 6.4% → 10.3%. This matters: if every document
+needed the snippet LLM and a quarter the deep look, the <i>uncontrolled</i> cost would be ₹108,790, over budget; the controller is what makes ₹1,00,000 a hard ceiling.</p>
+
+<h2>6. Measured results on the proxy test set</h2>
+<p>A synthetic stand-in for the bank's bucket: 4,101 files in the 15 types plus out-of-scope look-alikes, across PDF, scans and photos,
+Word, Excel, PowerPoint, e-mail and text, with cover pages, rotated and cut scans, misleading file names, duplicates and 120 deliberately
+unreadable scans. Thresholds were fitted on a 1,757-file pilot; the numbers below are on the other 2,344 files only.</p>
+<table class="t"><tr><th>Measure</th><th class="n">Bar</th><th class="n">Result</th></tr><tr><td>Macro-F1</td><td class='n'>≥ 0.85</td><td class='n'><b>0.945</b></td></tr><tr><td>Accuracy</td><td class='n'></td><td class='n'><b>0.918</b></td></tr><tr><td>Lowest critical-type recall, machine only</td><td class='n'></td><td class='n'><b>0.819 (Property &amp; Collateral)</b></td></tr><tr><td>Lowest critical-type recall, after human review</td><td class='n'>≥ 0.90</td><td class='n'><b>0.988</b></td></tr><tr><td>Sent to a person</td><td class='n'>reported</td><td class='n'><b>150 of 2,344 (6.4%): 143 unreadable, 7 unsure</b></td></tr><tr><td>Cost per object (GET + CPU + LLM)</td><td class='n'></td><td class='n'><b>₹0.0049</b></td></tr><tr><td>Projected for 5M objects</td><td class='n'>≤ ₹1,00,000</td><td class='n'><b>₹24,432 (24% of budget)</b></td></tr></table>
+<div class="cap">Human-review documents count as wrong in the machine-only scores. Real LLM answers (Claude Haiku 5.5), real token counts, priced at the brief's rate card.</div>
+<table class="t"><tr><th>Same test files, other designs</th><th class="n">Macro-F1</th><th class="n">Lowest critical recall (machine)</th><th class="n">Projected 5M</th></tr><tr><td>Rules only</td><td class='n'>0.778</td><td class='n'>0.610</td><td class='n'>₹4,231</td></tr><tr><td>Local model only</td><td class='n'>0.867</td><td class='n'>0.819</td><td class='n'>₹4,249</td></tr><tr><td>LLM on every document</td><td class='n'>0.928</td><td class='n'>0.867</td><td class='n'>₹75,591</td></tr><tr><td>Vision LLM on every scan</td><td class='n'>0.927</td><td class='n'>0.867</td><td class='n'>₹116,775</td></tr><tr><td><b>This cascade</b></td><td class='n'>0.945</td><td class='n'>0.819</td><td class='n'>₹22,507</td></tr></table>
+<p>The LLM on everything costs 3.4× as much for a lower macro-F1; vision on every scan breaks the
+budget; the local model alone is cheap but cannot tell which of its answers are wrong. These runs leave out the 3% spot checks, which add
+₹1,924 to the cascade's 5M cost above.</p>
+
+<h2>7. What the results say</h2>
+<ul>
+<li><b>Missed critical documents mostly go to the review queue, not to a wrong label.</b> Machine-only, the weakest critical type is Property &amp; Collateral at 0.819; once the queue is reviewed every critical type is ≥ 0.988. The queue is mostly unreadable scans (143 of 150), which need a rescan rather than a judgement.</li>
+<li><b>It holds up on layouts the pilot never saw</b>, at a cost: macro-F1 0.959 on familiar layouts vs 0.912 on unseen ones, ₹0.0041 vs ₹0.0069 per object, because unfamiliar files escalate instead of being guessed.</li>
+<li><b>Type definitions are the real risk</b>, not the model: whether partnership and trust deeds count as constitution documents, utility bills as address proof, Form 16 / 26AS or CMA data as ITR / financials or out of scope, “Intermediate” as Class 12. These are decisions for a short label book agreed with the bank before the pilot; the pilot's human labels then teach them to the local model.</li>
+</ul>
+
+<h2>8. Assumptions and limits</h2>
+<ul>
+<li><b>The data is synthetic.</b> It was built to mimic a bank archive, but real numbers come from the production pilot.</li>
+<li><b>Format mix:</b> how the 15 types spread over formats is our judgement (KYC as photos and scans, statements as digital PDFs, financials as PDF and Excel). The 5M projection measures cost per format and re-weights it to the brief's manifest shares.</li>
+<li><b>Sensitivity:</b> no duplicates at all → ₹26,303; the local stage escalating twice as often → ₹44,601. Both stay well inside the budget.</li>
+<li><b>Human review depends on scan quality.</b> The 6.4% here is driven by deliberately unreadable scans; the real share is a property of the archive, reported per queue.</li>
+</ul>
+
+<h2>9. Rollout on the real bucket</h2>
+<p>(1) Agree the label book and critical types. (2) Pilot: 20,000 random documents through stages 3–4, about 2,000 checked by people (≈ ₹942 of LLM) → fit τ, κ and the accept tables. (3) Run with the controller and spot checks on, reporting the human-review queues daily. Expected cost ≈ <b>₹24,432</b>, inside a hard ceiling of ₹1,00,000. The pilot gives the real numbers before most of the money is spent.</p>
+</body></html>

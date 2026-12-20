@@ -1,0 +1,18 @@
+Soman Solutions Limited
+Salary Slip - May 2024
+Employee Name: Saumya Madan
+Employee ID: KG20532
+Designation: Journalist, broadcasting
+Department: Engineering
+Date of Joining: 23-Nov-2016
+PAN: FKFPB6996O
+Pay Period: May 2024
+Component | Earnings | Component | Deductions
+Basic | 1,97,881.04 | Provident Fund | 23,745.72
+HRA | 79,152.42 | Professional Tax | 200.00
+Special Allowance | 1,57,176.31 | Income Tax (TDS) | 23,934.52
+Conveyance Allowance | 1,600.00 | ESI | 1,484.11
+Medical Allowance | 1,250.00 |  | 
+Gross Salary: 4,37,059.76
+Net Salary Payable: 3,87,695.41
+Employer PF contribution: 23,745.72

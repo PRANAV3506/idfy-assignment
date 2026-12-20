@@ -1,0 +1,18 @@
+Saxena Agro Pvt. Ltd.
+159, Ravel Marg, Srinivasan Nagar, Lucknow, Uttar Pradesh - 695805
+GSTIN: 09HUTCR6003K5ZH
+TAX INVOICE
+Invoice No.: INV-10644
+Invoice Date: 06-Oct-2017
+Bill To: Mohanty Exports Pvt. Ltd.
+Place of Supply: Uttar Pradesh
+Description | HSN/SAC | Qty | Rate | Taxable Value | CGST | SGST | Total
+Annual maintenance | 6974 | 2 | 32,966.05 | 3,709.88 | 9% | 9% | 95,398.34
+Office chair | 6688 | 20 | 43,266.97 | 82,107.24 | 9% | 9% | 93,877.93
+Office chair | 3403 | 12 | 1,603.52 | 53,906.18 | 9% | 9% | 1,03,415.73
+Printer toner | 0157 | 12 | 20,111.13 | 2,390.29 | 9% | 9% | 1,19,066.58
+Annual maintenance | 6289 | 18 | 46,597.21 | 93,167.43 | 9% | 9% | 1,06,028.33
+Printer toner | 2452 | 8 | 23,120.86 | 68,833.59 | 9% | 9% | 95,218.89
+Printer toner | 1103 | 16 | 13,696.94 | 61,527.31 | 9% | 9% | 53,434.44
+Amount in words: Rupees One Lakh Two Thousand Only
+Authorised Signatory

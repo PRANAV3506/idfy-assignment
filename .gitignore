@@ -1,0 +1,16 @@
+# credentials: never committed
+.env
+*.env
+
+# local environment
+.venv/
+__pycache__/
+*.pyc
+.DS_Store
+
+# large or regenerable: document files (run_all.sh rebuilds them), backups, logs
+data*/corpus
+independent_testset/corpus
+data*/cache/*_prev.jsonl
+data*/cache/llm_mock_*.jsonl
+out/*.log
