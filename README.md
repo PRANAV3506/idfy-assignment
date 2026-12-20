@@ -115,7 +115,6 @@ full document set nor Tesseract. Stages 3–4 replay the recorded answers (`data
   The whole sample asked live costs about ₹1.
 - **What is sent:** before any text goes to the LLM, Aadhaar, PAN and account numbers are masked.
   For scans, the deep look sends the page image as it is.
-- **No API at all:** `PDC_MOCK_LLM=1` swaps in a simulated LLM so the code paths run. Its numbers are marked as not real.
 
 No credentials are included in this repository.
 

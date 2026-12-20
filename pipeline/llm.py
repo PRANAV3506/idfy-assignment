@@ -111,7 +111,7 @@ def client():
         else:
             raise SystemExit("No LLM credentials found. Either copy .env.example to .env and add your key (or run "
                              "`ant auth login`), or re-run with PDC_LLM_OFFLINE=1 to replay the saved LLM answers "
-                             "(no key, no spend), or PDC_MOCK_LLM=1 to exercise the code with a simulated LLM.")
+                             "(no key, no spend).")
     return _client
 
 
