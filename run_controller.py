@@ -5,8 +5,11 @@ the controller and drift monitor adjust the pipeline as it goes.
 
 Scenarios (each also run with the controller OFF on the same stream and budget):
   A  real budget   Rs 0.02 per object (the brief's 1 lakh / 5M), random order.
-                   Expect: far under pace -> knob rises -> spend some of the headroom on accuracy.
-  B  squeeze+shift budget = 60% of what the default pipeline spends, and the stream is ordered
+                   Far under pace, the knob may rise only up to knob_max, the point where the
+                   pilot shows accuracy stops improving (policy.json). On this pilot that is 0,
+                   so the controlled and uncontrolled runs come out the same.
+  B  squeeze+shift budget = 60% of the default pipeline's spend without spot checks (57% of the
+                   uncontrolled run's spend, spot checks included), and the stream is ordered
                    so the messy part of the archive (unseen layouts, bad scans) arrives in the
                    second half.  Expect: knob falls, stage 4 may switch off, spend stays in budget.
 

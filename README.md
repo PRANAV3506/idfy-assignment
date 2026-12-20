@@ -1,4 +1,4 @@
-# privy-doc-classifier
+# Classifying 5 million bank documents under ₹1,00,000
 
 A working prototype for classifying 5 million bank documents into 15 types (plus "out of scope") for under ₹1,00,000.
 Each document goes to the cheapest method whose answers a labelled pilot shows are right:
@@ -28,11 +28,14 @@ Thresholds are fitted on a 1,757-file pilot. The numbers below are on the other 
 | Measure | Bar | Result |
 |---|---|---|
 | Macro-F1 | ≥ 0.85 | **0.945** |
-| Lowest critical-type recall, machine only | | 0.819 |
-| Lowest critical-type recall, after human review | ≥ 0.90 | **0.988** |
+| Lowest critical-type recall, machine only | ≥ 0.90 | 0.819 (Property & Collateral): below |
+| … on legible files only | ≥ 0.90 | **0.944** |
+| … once the review queue is resolved (rescan, then label) | ≥ 0.90 | **0.988** |
 | Sent to a person | reported | 150 of 2,344 (6.4%): 143 unreadable, 7 unsure |
 | Cost per object (GET + CPU + LLM) | | ₹0.0049 |
 | Projected for 5M objects | ≤ ₹1,00,000 | **₹24,432** |
+
+Machine-only critical recall falls short of 0.90 for one type, Property & Collateral, because of unreadable scans: 11 of its 83 test files are deliberately unreadable. On the other files, every critical type is at least 0.944 by machine alone. "Resolved" assumes unreadable scans are rescanned and every queued file is then labelled correctly.
 
 Costs are at the brief's rate card. Every real LLM call is logged in `out/llm_usage_log.jsonl`.
 
@@ -60,7 +63,7 @@ minute on a laptop.
 
 The demo prints macro-F1, accuracy, critical recall, the human-review share, and cost per document
 (storage read + CPU measured here + LLM tokens). Per-document results go to `out/demo_results.csv`, including
-where each LLM answer came from. On this sample it gives macro-F1 0.948 and ₹0.0050 per document. It makes the
+where each LLM answer came from. On this sample it gives macro-F1 0.948 and ₹0.0050 per document. Its lowest machine-only critical recall is 0.636: Property has 11 files in the sample and 4 of them are unreadable scans sent to a person. Once the queue is resolved it is 1.000. It makes the
 same prediction as the full run on all 301 files.
 
 If this machine's OCR reads a scan slightly differently, the input no longer matches the recording exactly.
